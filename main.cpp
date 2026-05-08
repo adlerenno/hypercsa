@@ -114,6 +114,7 @@ int main(int argc, char** argv) {
                 return 0;
             case 'y':
                 test_hypercsa_performance_edits(input_file.c_str());
+                return 0;
             case 'h':
             default:
                 print_usage(true);
