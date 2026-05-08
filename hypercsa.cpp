@@ -296,3 +296,40 @@ int test_query(const char *filename)
     query(compressed, e, CONTAIN);
     return 0;
 }
+
+
+int test_hypercsa_performance_edits(const char *input_file) {
+    {
+        CompressedHyperGraph hgraph = from_file(input_file);
+        clock_t begin = clock();
+        modify_delete_edge(hgraph, 100);
+        clock_t end = clock();
+        double time_spent = static_cast<double>(end - begin) / CLOCKS_PER_SEC;
+        cout << "Delete edge took " << time_spent << " seconds." << endl;
+    }
+    {
+        CompressedHyperGraph hgraph = from_file(input_file);
+        clock_t begin = clock();
+        modify_delete_node_from_edge(hgraph, 0, 0);
+        clock_t end = clock();
+        double time_spent = static_cast<double>(end - begin) / CLOCKS_PER_SEC;
+        cout << "Delete node took " << time_spent << " seconds." << endl;
+    }
+    {
+        CompressedHyperGraph hgraph = from_file(input_file);
+        Edge e = {1, 3};
+        clock_t begin = clock();
+        modify_insert_edge(hgraph, e);
+        clock_t end = clock();
+        double time_spent = static_cast<double>(end - begin) / CLOCKS_PER_SEC;
+        cout << "Insert edge took " << time_spent << " seconds." << endl;
+    }
+    {
+        CompressedHyperGraph hgraph = from_file(input_file);
+        clock_t begin = clock();
+        modify_insert_node_to_edge(hgraph, 50, 25);
+        clock_t end = clock();
+        double time_spent = static_cast<double>(end - begin) / CLOCKS_PER_SEC;
+        cout << "Insert node took " << time_spent << " seconds." << endl;
+    }
+}

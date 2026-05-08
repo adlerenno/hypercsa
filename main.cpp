@@ -12,6 +12,8 @@
 
 #include <hypercsa.h>
 
+#include "parse.hpp"
+
 using namespace std::filesystem;
 
 // used to convert the default values of the compression to a string
@@ -110,6 +112,8 @@ int main(int argc, char** argv) {
                 test_hypercsa_insert_edge();
                 //test_query("/Users/eadler/Documents/projects/hypercsa/test.hcsa");
                 return 0;
+            case 'y':
+                test_hypercsa_performance_edits(input_file.c_str());
             case 'h':
             default:
                 print_usage(true);

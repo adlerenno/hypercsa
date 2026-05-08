@@ -20,6 +20,7 @@ extern "C" {
     int test_hypercsa_insert_node_to_edge();
     int test_hypercsa_insert_edge();
     int test_query(const char *input_file);
+    int test_hypercsa_performance_edits(const char *input_file);
 #ifdef __cplusplus
 }
 #endif
