@@ -67,7 +67,7 @@ int main(int argc, char** argv) {
     int type = 0;
     bool mode_compress = false;
     bool mode_read = false;
-    while ((opt = getopt(argc, argv, "hi:o:t:q:f:x")) != -1) {
+    while ((opt = getopt(argc, argv, "hi:o:t:q:f:xy")) != -1) {
         switch (opt) {
             case 'i':
                 input_file = optarg;
