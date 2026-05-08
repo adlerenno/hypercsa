@@ -332,4 +332,5 @@ int test_hypercsa_performance_edits(const char *input_file) {
         double time_spent = static_cast<double>(end - begin) / CLOCKS_PER_SEC;
         cout << "Insert node took " << time_spent << " seconds." << endl;
     }
+    return 0;
 }
