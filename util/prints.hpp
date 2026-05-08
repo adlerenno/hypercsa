@@ -13,6 +13,7 @@ void print_linear_representation(sdsl::int_vector<64> *vec);
 void print_psi_vector(sdsl::int_vector<> *psi);
 void print_psi(CompressedHyperGraph *g);
 void print_d(CompressedHyperGraph *g);
+void print_n(CompressedHyperGraph *g);
 void print_psi_vector_cycles(sdsl::int_vector<> *psi);
 void print_psi_cycles(CompressedHyperGraph *g);
 bool check_and_print_sanity(CompressedHyperGraph &g);

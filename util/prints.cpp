@@ -55,6 +55,15 @@ void print_d(CompressedHyperGraph *g)
     // cout << *d << endl;
 }
 
+void print_n(CompressedHyperGraph *g)
+{
+    std::cout << "N  : ";
+    for (size_t i = 0; i < g->N.size(); ++i) {
+        std::cout << (g->N)[i] << " ";
+    }
+    std::cout << std::endl;
+}
+
 void print_psi_vector_cycles(int_vector<> *PSI) {
     // Contains only a single cycle.
     cout << "(";

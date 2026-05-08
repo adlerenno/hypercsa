@@ -12,14 +12,15 @@ using namespace std;
 
 int test_graph(HyperGraph& graph)
 {
-    Edge edge1 = {0, 1, 2, 3};
-    Edge edge2 = {1, 2, 3};
-    Edge edge3 = {2};
-    Edge edge4 = {0, 1, 2, 4};
-    Edge edge5 = {2};
+    Edge edge1 = {1, 3, 4, 2};
+    Edge edge2 = {3, 4, 2};
+    Edge edge3 = {4};
+    Edge edge4 = {1, 3, 4, 0};
+    Edge edge5 = {4};
     vector<Edge> edges = {edge1, edge2, edge3, edge4, edge5};
     graph.edges = edges;
     graph.edge_count = edges.size();
+    graph.node_range = 5;
     cout << "Graph" << endl;
     print_edge(&edge1);
     print_edge(&edge2);

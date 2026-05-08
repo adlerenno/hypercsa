@@ -31,7 +31,7 @@ bool compare_desc(const Edge &a, const Edge &b) {
     return lexicographical_compare(b.begin(), b.end(), a.begin(), a.end());
 }
 
-int compute_linear_representation(HyperGraph& graph, int_vector<64> *linear)
+int compute_linear_representation(HyperGraph& graph, LinearRepresentation *linear, NodeList *node_list)
 {
     // Sort each edge ascending.
     for (uint32_t i = 0; i < graph.edge_count; i++)
@@ -48,9 +48,15 @@ int compute_linear_representation(HyperGraph& graph, int_vector<64> *linear)
         pos += edge.size();
     }
 
+    for (Index i = 0; i < linear->size(); i++) {
+        (*node_list)[(*linear)[i]] = 1;
+    }
+    select_support_mcl<1> select_node(node_list);
+
     // Increase all values by 1, because 0 will be added by SDSL to construct the suffix array.
-    for (size_t i = 0; i < linear->size(); i++) {
-        (*linear)[i]++;
+    // The inner +1 is necessary because we cannot select the zeros 1.
+    for (Index i = 0; i < linear->size(); i++) {
+        (*linear)[i] = select_node((*linear)[i]+1)+1;
     }
     return 0;
 }
@@ -108,9 +114,9 @@ CompressedHyperGraph construct(HyperGraph& graph) {
     memory_monitor::start();
     memory_monitor::event("construct linear representation");
 #endif
-
+    NodeList node_list(graph.node_range);
     LinearRepresentation linear_representation(size_of_hypergraph(graph), 0, 64);
-    compute_linear_representation(graph, &linear_representation);
+    compute_linear_representation(graph, &linear_representation, &node_list);
 #ifdef VERBOSE_DEBUG
         print_linear_representation(&linear_representation);
 #endif
@@ -122,7 +128,6 @@ CompressedHyperGraph construct(HyperGraph& graph) {
 #ifdef VERBOSE
         cout << "Size of CSA: " << size_in_bytes(csa) << " bytes, " << size_in_mega_bytes(csa) << "MB." << endl;
 #endif
-
     // Adjust PSI
     int_vector<> psi_copy(csa.size());
 #ifdef USE_OPENMP
@@ -173,5 +178,5 @@ CompressedHyperGraph construct(HyperGraph& graph) {
     memory_monitor::stop();
     memory_monitor::write_memory_log<JSON_FORMAT>(cout);
 #endif
-    return {d, comp_psi};
+    return {node_list, d, comp_psi};
 }

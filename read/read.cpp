@@ -77,7 +77,7 @@ int find_exact_next_interval(enc_vector<> *psi, uint64_t *from, uint64_t *to, ui
     return low < high;
 }
 
-Edge decompress_edge(enc_vector<> *psi, rank_support_v<1>& rank_d, uint64_t index) {
+Edge decompress_edge(enc_vector<> *psi, rank_support_v<1>& rank_d, select_support_mcl<1> &node_select, uint64_t index) {
     vector<int64_t> nodes;
     size_t j = (*psi)[index];
     while (j != index)
@@ -87,24 +87,31 @@ Edge decompress_edge(enc_vector<> *psi, rank_support_v<1>& rank_d, uint64_t inde
     }
     nodes.push_back((int64_t) rank_d(index+1)-1);
     Edge e = Edge(nodes.size(), 0, 64);
-    copy(nodes.begin(), nodes.end(), e.begin());
+    for (Index i = 0; i < nodes.size(); i++)
+    { e[i] = node_select(nodes[i]); } // Translate back using node-select
+    //copy(nodes.begin(), nodes.end(), e.begin());
     return e;
 }
 
 #define EXACT 0
 #define CONTAINS 1
-EdgeList query_perform(enc_vector<> psi, const bit_vector& d, Edge query)
+EdgeList query_perform(CompressedHyperGraph& g, Edge& query)
 {
     // initialize structures for search.
-    rank_support_v<1> rank_d(&d);
-    select_support_mcl<1> select_d(&d);
+    rank_support_v<1> rank_d(&g.D);
+    select_support_mcl<1> select_d(&g.D);
+    rank_support_v<1> rank_node(&g.N);
+    select_support_mcl<1> select_node(&g.N);
     EdgeList edge_list;
 
     // Sort the query for processing.
     sort(query.begin(), query.end());
     for (int i=0; i < query.size(); i++)
     {
-        query[i]++; // Add 1, as also the compression is 1-based on nodes.
+        if (g.N[query[i]] == 0)
+            return edge_list; // Node is unconnected --> No result.
+        query[i] = rank_node(query[i])+1; // Add 1, as also the compression is 1-based on nodes.
+        // Translate query using n vector.
     }
 
     // Find interval for node query[0].
@@ -115,20 +122,20 @@ EdgeList query_perform(enc_vector<> psi, const bit_vector& d, Edge query)
     for (uint64_t i = 1; i < query.size(); i++)
     {
         uint64_t next_from = select_d(query[i]), next_to = select_d(query[i]+1);
-        int res = find_exact_next_interval(&psi, &from, &to, next_from, next_to);
+        int res = find_exact_next_interval(&g.PSI, &from, &to, next_from, next_to);
         if (res == 0)
             return edge_list; // No results found. Return an empty list.
-        from = psi[from];
-        to = psi[to-1]+1; //-1 +1 for staying in intervall and then extend it afterward.
+        from = g.PSI[from];
+        to = g.PSI[to-1]+1; //-1 +1 for staying in intervall and then extend it afterward.
     }
 
     uint64_t next_from = select_d(query[0]), next_to = select_d(query[0]+1);
     for (uint64_t i = from; i < to; i++) // to is inclusive here in the current implementation
     {
-        if (next_from <= psi[i] && psi[i] < next_to) // <= i) // Check if edge has no further nodes (Psi[i] < i).
+        if (next_from <= g.PSI[i] && g.PSI[i] < next_to) // <= i) // Check if edge has no further nodes (Psi[i] < i).
             // Need to check psi[i] \in [from, to) to secure that there is no lower node.
         {
-            Edge e = decompress_edge(&psi, rank_d, i); // psi[i] is the smallest index of the edge.
+            Edge e = decompress_edge(&g.PSI, rank_d, select_node, i); // psi[i] is the smallest index of the edge.
             edge_list.push_back(e);
 #ifdef VERBOSE_DEBUG
             print_edge(&e);
@@ -138,94 +145,22 @@ EdgeList query_perform(enc_vector<> psi, const bit_vector& d, Edge query)
     return edge_list;
 }
 
-// Deprecated, produces false positives.
-EdgeList query_perform_contains(enc_vector<> psi, const bit_vector& d, Edge query)
-{
-    // initialize structures for search.
-    rank_support_v<1> rank_d(&d);
-    select_support_mcl<1,1> select_d(&d);
-    EdgeList edge_list;
-
-    // Sort the query for processing.
-    sort(query.begin(), query.end());
-    for (int i=0; i < query.size(); i++)
-    {
-        query[i]++; // Add 1, as also the compression is 1-based on nodes.
-    }
-
-    // Find interval for node query[0].
-    stack<SearchInterval> search_to_do{};
-    search_to_do.emplace(select_d(query[0]), select_d(query[0]+1), 1);
-
-    // Goal: Find the interval that matches query[1] and the set of intervals that point to nodes lower than query[1].
-    while (!search_to_do.empty())
-    {
-        SearchInterval si = search_to_do.top();
-        search_to_do.pop();
-        uint64_t next_from = select_d(query[si.index]),
-            next_to = select_d(query[si.index]+1);
-        uint64_t lower_from = si.lower_bound,
-            lower_to,
-            from = si.lower_bound,
-            to = si.higher_bound;
-        int res = find_exact_next_interval(&psi, &from, &to, next_from, next_to);
-
-
-        // Matches with steps that are not in the query.
-        lower_to = from;
-        binary_search_left_jumps(&psi, &lower_from, &lower_to); // Only increases lower_from.
-        uint64_t lower_interval_begin = lower_from;
-        uint64_t node_of_start = rank_d(psi[lower_interval_begin]+1); // Only the change of a node is important.
-        // +1 because we need the current position included in the rank.
-        uint64_t node_current;
-        for (uint64_t i = lower_interval_begin + 1; i < lower_to; i++)
-        {
-            node_current = rank_d(psi[i]+1);
-            if (node_current > node_of_start)
-            //if (d[i + 1]) // Is next a 1 → i is the end of interval.
-            {
-                search_to_do.emplace(psi[lower_interval_begin], psi[i - 1] + 1, si.index);
-                // lower_interval_begin = i + 1;
-                lower_interval_begin = i;
-                node_of_start = node_current;
-            }
-        }
-        if (lower_interval_begin < lower_to) // add last interval
-        {
-            search_to_do.emplace(psi[lower_interval_begin], psi[lower_to - 1] + 1, si.index);
-        }
-
-        // Exact next result. Added here, because then the queue stays more sorted regarding si.index (but not fully).
-        if (res > 0)
-        {
-            if (si.index+1 == query.size()) {
-                for (uint64_t i = from; i < to; i++) // to is exclusive in the current implementation
-                {
-                    Edge e = decompress_edge(&psi, rank_d, i); // TODO:
-                    // Check again that all nodes are connected, false positives are possible here.
-                    // The false positives start with later nodes or skip the first node v_0.
-                    edge_list.push_back(e);
-                    print_edge(&e);
-                }
-            } else {
-                search_to_do.emplace(psi[from], psi[to - 1] + 1, si.index + 1);
-            } //-1 +1 for staying in intervall and then extend it afterward.
-        }
-    }
-    return edge_list;
-}
-
 EdgeList query_perform_contains_correct(CompressedHyperGraph& g, Edge& query)
 {
     rank_support_v<1> rank_d(&g.D);
     select_support_mcl<1,1> select_d(&g.D);
+    rank_support_v<1> rank_node(&g.N);
+    select_support_mcl<1> select_node(&g.N);
     EdgeList edge_list;
 
     // Sort the query for processing.
     sort(query.begin(), query.end());
     for (int i=0; i < query.size(); i++)
     {
-        query[i]++; // Add 1, as also the compression is 1-based on nodes.
+        if (g.N[query[i]] == 0)
+            return edge_list; // Node is unconnected --> No result.
+        query[i] = rank_node(query[i])+1; // Add 1, as also the compression is 1-based on nodes.
+        // Translate query using n vector.
     }
 
     // Find smallest degree of nodes in query.
@@ -269,7 +204,7 @@ EdgeList query_perform_contains_correct(CompressedHyperGraph& g, Edge& query)
         }
         if (current_query_position == best_start_node_index)
         {
-            Edge e = decompress_edge(&g.PSI, rank_d, i);
+            Edge e = decompress_edge(&g.PSI, rank_d, select_node, i);
             edge_list.push_back(e);
 #ifdef VERBOSE_DEBUG
             print_edge(&e);
@@ -284,7 +219,7 @@ EdgeList query(CompressedHyperGraph& graph, Edge query, int type)
 {
     switch (type) {
         case EXACT:
-            return query_perform(graph.PSI, graph.D, std::move(query));
+            return query_perform(graph, query);
             break;
         case CONTAIN:
             return query_perform_contains_correct(graph, query);

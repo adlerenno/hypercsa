@@ -17,6 +17,7 @@ int parse_graph(const char *input_file, HyperGraph& graph, bool base_zero)
     std::string line;
     EdgeList edges;
     uint64_t lowest_node = -1;
+    uint64_t highest_node = -1;
 
     while (std::getline(infile, line)) {
         std::vector<uint64_t> nums;
@@ -34,6 +35,8 @@ int parse_graph(const char *input_file, HyperGraph& graph, bool base_zero)
             nums.push_back(num);
             if ((lowest_node == -1) || (num < lowest_node))
                 lowest_node = num;
+            if ((highest_node == -1) || (num > highest_node))
+                highest_node = num;
         }
 
         // Create sdsl::int_vector<>
@@ -55,7 +58,9 @@ int parse_graph(const char *input_file, HyperGraph& graph, bool base_zero)
                 edge[i] -= lowest_node;
             }
         }
+        highest_node -= lowest_node;
     }
+    graph.node_range = highest_node+1;
     graph.edge_count = edges.size();
     graph.edges = edges;
 
@@ -91,6 +96,7 @@ int parse_graph(const char *input_file, HyperGraph& graph, bool base_zero)
 int write_hyper_csa(const char *output_file, CompressedHyperGraph& g)
 {
     std::ofstream out(output_file);
+    g.N.serialize(out);
     g.D.serialize(out);
     g.PSI.serialize(out);
     out.flush();
@@ -102,8 +108,10 @@ CompressedHyperGraph load_hyper_csa(const char *input_file) {
     ifstream in(input_file); //TODO: Catch exceptions here.
     sdsl::enc_vector<> psi;
     sdsl::bit_vector d;
+    sdsl::bit_vector n;
+    n.load(in);
     d.load(in);
     psi.load(in);
     in.close();
-    return {d, psi}; // CompressedHyperGraph.
+    return {n, d, psi}; // CompressedHyperGraph.
 }

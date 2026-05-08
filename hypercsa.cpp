@@ -141,6 +141,7 @@ int test_hypercsa_create(const char *output_file)
 
 #ifdef VERBOSE_DEBUG
         cout << "Data to review" << endl;
+        print_n(&compressed_graph);
         print_d(&compressed_graph);
         print_psi(&compressed_graph);
     check_and_print_sanity(compressed_graph);
@@ -149,10 +150,11 @@ int test_hypercsa_create(const char *output_file)
         print_edges(&compressed_graph);
 
         cout << "Size of HyperCSA: " << endl;
+        cout << "- N  : " << size_in_bytes(compressed_graph.N) << "bytes, " << size_in_mega_bytes(compressed_graph.N) << "MB." << endl;
         cout << "- D  : " << size_in_bytes(compressed_graph.D) << "bytes, " << size_in_mega_bytes(compressed_graph.D) << "MB." << endl;
         cout << "- PSI: " << size_in_bytes(compressed_graph.PSI) << "bytes, " << size_in_mega_bytes(compressed_graph.PSI) << "MB." << endl;
-        cout << "- sum: " << size_in_bytes(compressed_graph.D) + size_in_bytes(compressed_graph.PSI) << "bytes, "
-             << size_in_mega_bytes(compressed_graph.D) + size_in_mega_bytes(compressed_graph.PSI) << "MB." << endl;
+        cout << "- sum: " << size_in_bytes(compressed_graph.D) + size_in_bytes(compressed_graph.PSI) + size_in_bytes(compressed_graph.N) << "bytes, "
+             << size_in_mega_bytes(compressed_graph.D) + size_in_mega_bytes(compressed_graph.PSI) + size_in_mega_bytes(compressed_graph.N) << "MB." << endl;
 #endif
 
     write_hyper_csa(output_file, compressed_graph);
@@ -166,6 +168,7 @@ int test_hypercsa_delete_edge()
     CompressedHyperGraph compressed_graph = construct(graph);
     modify_delete_edge(compressed_graph, 3);
 #ifdef VERBOSE_DEBUG
+    cout << "deleteEdge(3);" << endl;
     cout << "Data to review" << endl;
         print_d(&compressed_graph);
         print_psi(&compressed_graph);
@@ -191,6 +194,7 @@ int test_hypercsa_delete_node_from_edge()
     CompressedHyperGraph compressed_graph = construct(graph);
     modify_delete_node_from_edge(compressed_graph, 3, 2);
 #ifdef VERBOSE_DEBUG
+    cout << "deleteNodeFromEdge(3, 2);" << endl;
     cout << "Data to review" << endl;
     print_d(&compressed_graph);
     print_psi(&compressed_graph);
@@ -216,7 +220,9 @@ int test_hypercsa_insert_node_to_edge()
     CompressedHyperGraph compressed_graph = construct(graph);
     modify_insert_node_to_edge(compressed_graph, 3, 4);
 #ifdef VERBOSE_DEBUG
+    cout << "insertNodeToEdge(3, 4);" << endl;
     cout << "Data to review" << endl;
+    print_n(&compressed_graph);
     print_d(&compressed_graph);
     print_psi(&compressed_graph);
     check_and_print_sanity(compressed_graph);
@@ -240,6 +246,7 @@ int test_hypercsa_insert_edge()
     CompressedHyperGraph compressed_graph = construct(graph);
 #ifdef VERBOSE_DEBUG
     cout << "Data to review" << endl;
+    print_n(&compressed_graph);
     print_d(&compressed_graph);
     print_psi(&compressed_graph);
     check_and_print_sanity(compressed_graph);
@@ -253,11 +260,12 @@ int test_hypercsa_insert_edge()
     cout << "- sum: " << size_in_bytes(compressed_graph.D) + size_in_bytes(compressed_graph.PSI) << "bytes, "
          << size_in_mega_bytes(compressed_graph.D) + size_in_mega_bytes(compressed_graph.PSI) << "MB." << endl;
 #endif
-
     Edge e = {1, 3};
     modify_insert_edge(compressed_graph, e);
 #ifdef VERBOSE_DEBUG
+    cout << "insertEdge({1, 3})" << endl;
     cout << "Data to review" << endl;
+    print_n(&compressed_graph);
     print_d(&compressed_graph);
     print_psi(&compressed_graph);
     check_and_print_sanity(compressed_graph);

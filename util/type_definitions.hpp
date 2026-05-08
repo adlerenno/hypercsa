@@ -18,23 +18,26 @@ typedef uint64_t Index; // Used for any Position related values.
 typedef sdsl::int_vector<64> Edge;
 typedef std::vector<Edge> EdgeList;
 
+typedef sdsl::bit_vector NodeList;
 typedef sdsl::int_vector<64> LinearRepresentation;
 
 class HyperGraph {
 public:
     Index edge_count;
+    Node node_range;
     EdgeList edges;
 
-    HyperGraph() : edge_count(0) {}
+    HyperGraph() : edge_count(0), node_range(0) {}
 };
 
 class CompressedHyperGraph {
 public:
+    sdsl::bit_vector N;
     sdsl::bit_vector D;
     sdsl::enc_vector<> PSI;
 
-    CompressedHyperGraph(sdsl::bit_vector d, const sdsl::enc_vector<>& psi)
-            : D(std::move(d)), PSI(psi) {}
+    CompressedHyperGraph(sdsl::bit_vector n, sdsl::bit_vector d, const sdsl::enc_vector<>& psi)
+            : N(std::move(n)), D(std::move(d)), PSI(psi) {}
 };
 
 class EdgeIterator {
